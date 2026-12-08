@@ -56,7 +56,9 @@ Dependabot은 매주 npm 및 GitHub Actions 업데이트 PR을 만들고 minor/p
 
 `.env.example`을 `.env`로 복사해 기능 플래그를 설정할 수 있습니다. 감정 레이블, 문장 수, 음성 재생, 분석 버튼 실험의 네 플래그는 기본 활성화되어 있으며 `VITE_FF_<FLAG>`를 `false`로 설정해 끌 수 있습니다. 각 플래그의 `VITE_FF_<FLAG>_ENVIRONMENTS`와 `VITE_FF_<FLAG>_USERS`에는 쉼표로 구분한 허용 환경 및 사용자 ID를 지정할 수 있습니다. 목록을 비우면 해당 기준은 제한하지 않습니다. 환경은 `VITE_APP_ENV`에서 읽으며 기본값은 Vite mode입니다. 사용자 ID는 브라우저의 `localStorage`에 생성되는 익명 ID이며, 직접 타깃팅할 때는 `localStorage.getItem('emocast.userId')`로 확인할 수 있습니다. `VITE_` 설정은 클라이언트 번들에 포함되므로 비밀값이나 접근 제어 용도로 사용하지 마세요.
 
-분석 버튼 카피 실험은 익명 ID를 기준으로 control/treatment에 결정론적으로 50:50 할당하고, 선택한 변형을 브라우저 저장소에 유지합니다. `experiment_exposure`와 `experiment_conversion` 이벤트는 `emocast:analytics` CustomEvent와 이미 설정된 `window.dataLayer`로 전달됩니다. 이벤트에는 익명 ID, 실험 키, 변형만 포함되며 입력한 텍스트는 전송하지 않습니다. 브라우저 저장소가 차단된 경우 ID와 변형은 현재 실행 중에만 유지됩니다.
+분석 버튼 카피 실험은 익명 ID를 기준으로 control/treatment에 결정론적으로 50:50 할당하고, 선택한 변형을 브라우저 저장소에 유지합니다. 성공한 비어 있지 않은 분석만 전환으로 기록합니다. `experiment_exposure`와 `experiment_conversion` 이벤트는 시각 정보와 함께 `emocast:analytics` CustomEvent 및 설정된 `window.dataLayer`로 전달됩니다. 이벤트에는 익명 ID, 실험 키, 변형만 포함되며 입력한 텍스트는 전송하지 않습니다. 실제 집계를 위해서는 승인된 분석 도구가 dataLayer 이벤트를 수집하도록 연결해야 합니다.
+
+10개 시나리오 테스트와 LLM 페르소나 합성 피드백은 [`experiments/cta-copy-2026-12/`](./experiments/cta-copy-2026-12/)에서 확인할 수 있습니다. 합성 페르소나는 실제 사용자 인터뷰가 아닙니다. 실제 A/B 실험은 프로덕션 텔레메트리 확인 후 14일간 운영하도록 준비되어 있으며, 주간 GitHub Actions 보고서를 생성합니다. 측정 데이터가 아직 연결되지 않았다면 보고서에 미수집 상태가 명시되고, 합성 평가를 실제 전환 성과로 표시하지 않습니다.
 
 ## 향후 제품 방향
 

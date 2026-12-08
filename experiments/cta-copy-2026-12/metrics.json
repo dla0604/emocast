@@ -1,0 +1,15 @@
+{
+  "experimentKey": "analyze-cta-copy",
+  "plannedWindowDays": 14,
+  "actualStartAt": null,
+  "actualEndAt": null,
+  "source": "not-configured",
+  "control": {
+    "exposedUsers": 0,
+    "convertedUsers": 0
+  },
+  "treatment": {
+    "exposedUsers": 0,
+    "convertedUsers": 0
+  }
+}

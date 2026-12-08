@@ -5,18 +5,24 @@ export interface ExperimentAnalyticsEvent {
   experiment_key: string;
   variant: ExperimentVariant;
   anonymous_user_id: string;
+  occurred_at: string;
 }
+
+export type ExperimentAnalyticsEventInput = Omit<
+  ExperimentAnalyticsEvent,
+  "occurred_at"
+>;
 
 type AnalyticsWindow = Window & {
   dataLayer?: Array<Record<string, string>>;
 };
 
-export function trackExperimentEvent(event: ExperimentAnalyticsEvent): void {
+export function trackExperimentEvent(event: ExperimentAnalyticsEventInput): void {
   if (typeof window === "undefined") {
     return;
   }
 
-  const payload = { ...event };
+  const payload = { ...event, occurred_at: new Date().toISOString() };
   window.dispatchEvent(new CustomEvent("emocast:analytics", { detail: payload }));
   (window as AnalyticsWindow).dataLayer?.push(payload);
 }

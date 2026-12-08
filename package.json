@@ -19,6 +19,7 @@
     "lint": "eslint src vite.config.ts",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "experiment:report": "node experiments/cta-copy-2026-12/report.mjs",
     "preview": "vite preview",
     "prepublishOnly": "npm run build"
   },
