@@ -137,9 +137,27 @@ describe("EmoCast reading flow", () => {
     expect(events[1]?.event).toBe("experiment_conversion");
     expect(events[1]?.variant).toBe(events[0]?.variant);
     expect(events[1]?.anonymous_user_id).toBe(userId);
+    expect(Date.parse(events[0]!.occurred_at)).not.toBeNaN();
     expect(events[1]).not.toHaveProperty("text");
     expect(dataLayer).toEqual(events);
 
+    window.removeEventListener("emocast:analytics", onAnalytics);
+  });
+
+  it("does not count an empty submission as an experiment conversion", () => {
+    localStorage.setItem("emocast.userId", "empty-submission-user");
+    const events: ExperimentAnalyticsEvent[] = [];
+    const onAnalytics = (event: Event) => {
+      events.push((event as CustomEvent<ExperimentAnalyticsEvent>).detail);
+    };
+    window.addEventListener("emocast:analytics", onAnalytics);
+
+    render(<App />);
+    fireEvent.click(
+      screen.getByRole("button", { name: /감정 분석하기|문장 분석 시작/ }),
+    );
+
+    expect(events.map(({ event }) => event)).toEqual(["experiment_exposure"]);
     window.removeEventListener("emocast:analytics", onAnalytics);
   });
 });

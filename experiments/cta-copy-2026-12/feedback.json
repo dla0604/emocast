@@ -1,0 +1,98 @@
+{
+  "evaluationType": "synthetic-llm-persona-simulation",
+  "model": "GitHub Copilot, current session",
+  "evaluatedAt": "2026-12-08",
+  "participantsAreRealUsers": false,
+  "personas": [
+    {
+      "id": "casual-listener",
+      "persona": "Casual audio listener who wants a quick preview",
+      "scenario": "Paste an upbeat sentence, understand the button, and inspect its emotion.",
+      "preferredVariant": "control",
+      "clarityScore": 4,
+      "taskOutcome": "success",
+      "simulatedFeedback": "감정 분석하기가 누르면 무엇을 하는지 더 바로 알려줘요."
+    },
+    {
+      "id": "literature-reader",
+      "persona": "Korean fiction reader focused on dialogue",
+      "scenario": "Check a passage with narration and quoted dialogue before playback.",
+      "preferredVariant": "treatment",
+      "clarityScore": 4,
+      "taskOutcome": "success",
+      "simulatedFeedback": "문장 분석 시작은 글을 넣고 다음 단계로 간다는 느낌이 자연스러워요."
+    },
+    {
+      "id": "screen-reader-user",
+      "persona": "Screen-reader user who navigates by form controls and live regions",
+      "scenario": "Submit a sentence and find the updated preview using accessible labels.",
+      "preferredVariant": "control",
+      "clarityScore": 3,
+      "taskOutcome": "partial",
+      "simulatedFeedback": "결과는 보이지만 분석 버튼의 다음 결과 위치를 더 분명히 안내해 주세요."
+    },
+    {
+      "id": "korean-learner",
+      "persona": "Intermediate Korean learner unfamiliar with emotion terminology",
+      "scenario": "Submit a short quoted exclamation and interpret its labels.",
+      "preferredVariant": "treatment",
+      "clarityScore": 3,
+      "taskOutcome": "partial",
+      "simulatedFeedback": "문장 분석은 이해되지만 감정 분류가 규칙 기반이라는 설명이 화면에도 있으면 좋겠어요."
+    },
+    {
+      "id": "older-beginner",
+      "persona": "Older first-time web user who values plain language",
+      "scenario": "Paste one neutral sentence and locate the preview.",
+      "preferredVariant": "control",
+      "clarityScore": 4,
+      "taskOutcome": "success",
+      "simulatedFeedback": "감정 분석하기가 문장 분석 시작보다 결과를 예상하기 쉬워요."
+    },
+    {
+      "id": "commuter",
+      "persona": "Mobile commuter checking several short paragraphs",
+      "scenario": "Paste multiple lines and confirm that each sentence is shown.",
+      "preferredVariant": "treatment",
+      "clarityScore": 4,
+      "taskOutcome": "success",
+      "simulatedFeedback": "문장 분석 시작이 짧고 화면에서 동작 버튼처럼 잘 읽혀요."
+    },
+    {
+      "id": "privacy-conscious",
+      "persona": "Privacy-conscious journalist working with unpublished text",
+      "scenario": "Analyze quoted text and understand what experiment analytics records.",
+      "preferredVariant": "control",
+      "clarityScore": 3,
+      "taskOutcome": "partial",
+      "simulatedFeedback": "문구 차이보다 입력한 글이 분석 이벤트에 포함되지 않는다는 안내가 중요해요."
+    },
+    {
+      "id": "writer",
+      "persona": "Writer reviewing dialogue emotion and punctuation",
+      "scenario": "Check a quoted line after a narration sentence.",
+      "preferredVariant": "treatment",
+      "clarityScore": 4,
+      "taskOutcome": "success",
+      "simulatedFeedback": "문장 분석 시작은 감정만 보는 기능이 아니라는 점에서 더 정확해 보여요."
+    },
+    {
+      "id": "thriller-reader",
+      "persona": "Thriller audiobook fan who checks expressive voice cues",
+      "scenario": "Submit tense text containing more than one emotion keyword.",
+      "preferredVariant": "control",
+      "clarityScore": 4,
+      "taskOutcome": "success",
+      "simulatedFeedback": "버튼 문구는 감정 분석하기가 더 구체적이고 미리보기와도 연결돼요."
+    },
+    {
+      "id": "unsupported-audio",
+      "persona": "User on a browser without speech synthesis support",
+      "scenario": "Analyze text and inspect the preview without playback controls.",
+      "preferredVariant": "treatment",
+      "clarityScore": 4,
+      "taskOutcome": "success",
+      "simulatedFeedback": "문장 분석 시작은 음성 기능을 쓸 수 없어도 할 수 있는 작업처럼 들려요."
+    }
+  ]
+}

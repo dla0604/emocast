@@ -78,8 +78,9 @@ function App() {
     event.preventDefault();
     stopPlayback();
     setSpeechError("");
-    setSegments(analyzeText(text));
-    if (analyzeCtaExperimentEnabled && userId) {
+    const analyzedSegments = analyzeText(text);
+    setSegments(analyzedSegments);
+    if (analyzeCtaExperimentEnabled && userId && analyzedSegments.length > 0) {
       trackExperimentEvent({
         event: "experiment_conversion",
         experiment_key: ANALYZE_CTA_EXPERIMENT,
