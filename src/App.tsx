@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { analyzeText, type TextSegment } from "./lib/analyzeText";
+import { trackExperimentEvent } from "./lib/analytics";
+import { isFeatureEnabled } from "./lib/featureFlags";
+import {
+  ANALYZE_CTA_EXPERIMENT,
+  ANALYZE_CTA_LABELS,
+  type ExperimentVariant,
+  getAnonymousUserId,
+  getExperimentVariant,
+} from "./lib/experiments";
 
 function getSpeechSynthesis(): SpeechSynthesis | null {
   if (
@@ -17,8 +26,39 @@ function App() {
   const [segments, setSegments] = useState<TextSegment[]>([]);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speechError, setSpeechError] = useState("");
+  const [userId, setUserId] = useState("");
+  const [experimentVariant, setExperimentVariant] =
+    useState<ExperimentVariant>("control");
   const playbackSession = useRef(0);
+  const exposureTracked = useRef(false);
+  const emotionLabelsEnabled = isFeatureEnabled("emotionLabels", userId);
+  const segmentCountEnabled = isFeatureEnabled("segmentCount", userId);
+  const speechPlaybackEnabled = isFeatureEnabled("speechPlayback", userId);
+  const analyzeCtaExperimentEnabled = isFeatureEnabled(
+    "analyzeCtaExperiment",
+    userId,
+  );
   const speechAvailable = getSpeechSynthesis() !== null;
+
+  useEffect(() => {
+    setUserId(getAnonymousUserId());
+  }, []);
+
+  useEffect(() => {
+    if (!userId || !analyzeCtaExperimentEnabled || exposureTracked.current) {
+      return;
+    }
+
+    const variant = getExperimentVariant(ANALYZE_CTA_EXPERIMENT, userId);
+    setExperimentVariant(variant);
+    exposureTracked.current = true;
+    trackExperimentEvent({
+      event: "experiment_exposure",
+      experiment_key: ANALYZE_CTA_EXPERIMENT,
+      variant,
+      anonymous_user_id: userId,
+    });
+  }, [analyzeCtaExperimentEnabled, userId]);
 
   const stopPlayback = () => {
     playbackSession.current += 1;
@@ -39,11 +79,19 @@ function App() {
     stopPlayback();
     setSpeechError("");
     setSegments(analyzeText(text));
+    if (analyzeCtaExperimentEnabled && userId) {
+      trackExperimentEvent({
+        event: "experiment_conversion",
+        experiment_key: ANALYZE_CTA_EXPERIMENT,
+        variant: experimentVariant,
+        anonymous_user_id: userId,
+      });
+    }
   };
 
   const handlePlay = () => {
     const speech = getSpeechSynthesis();
-    if (!speech || segments.length === 0) {
+    if (!speechPlaybackEnabled || !speech || segments.length === 0) {
       return;
     }
 
@@ -108,7 +156,9 @@ function App() {
           />
           <div className="form-footer">
             <p>한국어 문장을 입력해 주세요.</p>
-            <button type="submit" className="primary-button">감정 분석하기</button>
+            <button type="submit" className="primary-button">
+              {ANALYZE_CTA_LABELS[experimentVariant]}
+            </button>
           </div>
         </form>
 
@@ -118,7 +168,7 @@ function App() {
               <p className="eyebrow">YOUR LISTENING PREVIEW</p>
               <h2 id="result-title">감정 미리보기</h2>
             </div>
-            {segments.length > 0 && (
+            {segmentCountEnabled && segments.length > 0 && (
               <span className="segment-count">{segments.length}개 문장</span>
             )}
           </div>
@@ -130,9 +180,11 @@ function App() {
               <ol className="segment-list">
                 {segments.map((segment, index) => (
                   <li className="segment" key={`${index}-${segment.text}`}>
-                    <span className={`emotion-tag emotion-${segment.style.emotion}`}>
-                      {segment.style.label}
-                    </span>
+                    {emotionLabelsEnabled && (
+                      <span className={`emotion-tag emotion-${segment.style.emotion}`}>
+                        {segment.style.label}
+                      </span>
+                    )}
                     <span className="kind-tag">
                       {segment.kind === "dialogue" ? "대화" : "서술"}
                     </span>
@@ -140,23 +192,25 @@ function App() {
                   </li>
                 ))}
               </ol>
-              <div className="playback">
-                {!speechAvailable && (
-                  <p className="support-note" role="status">
-                    이 브라우저에서는 음성 재생을 지원하지 않아요. 감정 미리보기는 계속 확인할 수 있어요.
-                  </p>
-                )}
-                {speechError && <p className="error-note" role="alert">{speechError}</p>}
-                <button
-                  type="button"
-                  className="play-button"
-                  onClick={isSpeaking ? stopPlayback : handlePlay}
-                  disabled={!speechAvailable}
-                >
-                  {isSpeaking ? "재생 정지" : "▶ 문장 듣기"}
-                </button>
-                <span>브라우저 기본 한국어 음성 사용</span>
-              </div>
+              {speechPlaybackEnabled && (
+                <div className="playback">
+                  {!speechAvailable && (
+                    <p className="support-note" role="status">
+                      이 브라우저에서는 음성 재생을 지원하지 않아요. 감정 미리보기는 계속 확인할 수 있어요.
+                    </p>
+                  )}
+                  {speechError && <p className="error-note" role="alert">{speechError}</p>}
+                  <button
+                    type="button"
+                    className="play-button"
+                    onClick={isSpeaking ? stopPlayback : handlePlay}
+                    disabled={!speechAvailable}
+                  >
+                    {isSpeaking ? "재생 정지" : "▶ 문장 듣기"}
+                  </button>
+                  <span>브라우저 기본 한국어 음성 사용</span>
+                </div>
+              )}
             </>
           )}
         </section>
