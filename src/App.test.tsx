@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import type { ExperimentAnalyticsEvent } from "./lib/analytics";
@@ -92,8 +98,9 @@ describe("EmoCast reading flow", () => {
       screen.getByRole("button", { name: /감정 분석하기|문장 분석 시작/ }),
     );
 
-    expect(screen.getByText('"정말 좋아!"')).toBeInTheDocument();
-    expect(screen.getByText("대화")).toBeInTheDocument();
+    const segment = screen.getByRole("listitem");
+    expect(within(segment).getByText('"정말 좋아!"')).toBeInTheDocument();
+    expect(within(segment).getByText("대화")).toBeInTheDocument();
     expect(screen.queryByText("기쁨")).not.toBeInTheDocument();
     expect(screen.queryByText("1개 문장")).not.toBeInTheDocument();
   });
