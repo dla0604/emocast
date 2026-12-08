@@ -36,6 +36,10 @@ jobs:
               - 'tsconfig.json'
               - 'vite.config.ts'
               - 'eslint.config.js'
+              - 'Dockerfile'
+              - 'nginx.conf'
+              - 'netlify.toml'
+              - 'deploy/cloud-run/**'
               - '.github/actions/**'
               - '.github/workflows/**'
               - '.github/scripts/benchmark_npm_cache.mjs'
@@ -46,6 +50,7 @@ jobs:
               - 'package-lock.json'
               - 'tsconfig.json'
               - 'vite.config.ts'
+              - 'netlify.toml'
 
   quality:
     name: Lint, build, and test
