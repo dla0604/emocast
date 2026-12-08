@@ -32,6 +32,19 @@ npm run build
 
 GitHub Actions는 Node.js 20, 22, 24와 Ubuntu/Windows 조합으로 테스트합니다. 문서만 바뀐 경우 CI를 건너뛰며, 성공한 `main` 푸시에서 웹 앱 파일이 변경된 경우에만 GitHub Pages 배포를 시도합니다. 캐시 측정 방법과 CI 최적화 내역은 [CI 최적화 리포트](./.github/reports/CI_OPTIMIZATION_REPORT.md)를 참고하세요. PR의 `npm Cache Benchmark` 워크플로에서 cold/warm 설치 시간을 동일한 실행기에서 비교하며, 측정 결과는 `npm-cache-benchmark` 아티팩트로 제공됩니다.
 
+## 패키지 배포
+
+`@dla0604/emocast` 패키지는 GitHub Packages의 npm 레지스트리에 배포합니다. `package.json`과 `package-lock.json`의 버전을 함께 올린 뒤 해당 버전과 일치하는 `v` 태그를 푸시하면 배포 워크플로가 실행됩니다.
+
+```bash
+npm version patch
+git push origin main --follow-tags
+```
+
+GitHub Packages에서 설치할 때는 `.npmrc`에 `@dla0604:registry=https://npm.pkg.github.com`를 설정하고, GitHub 인증 토큰에 패키지 읽기 권한을 부여하세요. 컨테이너는 `main` 푸시와 버전 태그에서 `ghcr.io/dla0604/emocast`로 게시하며, PR에서는 게시 전에 컨테이너를 실행해 HTTP 응답을 확인합니다. 로컬 실행은 `docker build -t emocast .` 후 `docker run --rm -p 8080:80 emocast`로 확인할 수 있습니다.
+
+Dependabot은 매주 npm 및 GitHub Actions 업데이트 PR을 만들고 minor/patch 업데이트를 그룹화합니다. 자동 병합은 Dependabot의 minor/patch PR에만 활성화되므로, 저장소의 `main` 브랜치 보호 규칙에서 CI 검사 통과를 필수로 설정하세요. 보안 스캔은 매주 npm audit을 실행하고, `SNYK_TOKEN` 저장소 액션 시크릿이 있으면 Snyk도 실행합니다. 결과는 `security-scan-report` 아티팩트로 저장하고, 취약점이 있으면 이슈를 생성합니다.
+
 ## 향후 제품 방향
 
 향후에는 실제 문맥 기반 감정 분석, 대화 화자 분리, 더 자연스러운 TTS, 오디오 저장과 공유를 검토할 수 있습니다. README에 언급된 OpenAI TTS, ElevenLabs, VITS, KoBERT, FastAPI, PostgreSQL, Next.js/React Native, S3, Docker 등은 후보 기술이며 현재 프로토타입에 연동되어 있지 않습니다.

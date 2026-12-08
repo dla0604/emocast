@@ -1,8 +1,15 @@
 {
-  "name": "emocast",
-  "private": true,
-  "version": "0.1.0",
+  "name": "@dla0604/emocast",
+  "version": "1.0.1",
   "type": "module",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
   "engines": {
     "node": ">=20"
   },
@@ -11,7 +18,8 @@
     "build": "tsc --noEmit && vite build",
     "lint": "eslint src vite.config.ts",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "prepublishOnly": "npm run build"
   },
   "dependencies": {
     "react": "^19.1.0",
