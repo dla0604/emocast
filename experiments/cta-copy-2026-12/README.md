@@ -18,6 +18,8 @@ The experiment is instrumented in the app but **not running yet**. The productio
 
 The app emits `experiment_exposure` and `experiment_conversion` to the browser `emocast:analytics` event and an existing `window.dataLayer`. No Google Tag Manager, GA4 property, or other analytics sink is configured by this repository. Connect an approved analytics sink that consumes the data layer, verify the events in its debug view, then set `actualStartAt` and `actualEndAt` in `metrics.json` to the actual 14-day UTC window. Do not start the clock before production telemetry is verified.
 
+The app only assigns an experiment variant when `window.dataLayer` is present; otherwise it keeps the control CTA and emits no experiment exposure. This prevents unmeasured visitors from being assigned before the approved sink is installed.
+
 At the end of each week, export only aggregate exposed/converting user counts by variant to `metrics.json`; do not commit event-level IDs or text. The scheduled GitHub Actions workflow publishes a report artifact and job summary. The report is descriptive and does not claim statistical significance.
 
 ## Synthetic persona evaluation
