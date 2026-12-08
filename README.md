@@ -27,10 +27,11 @@ npm run dev
 ```bash
 npm run lint
 npm test
+npm run test:coverage
 npm run build
 ```
 
-GitHub Actions는 Node.js 20, 22, 24와 Ubuntu/Windows 조합으로 테스트합니다. 문서만 바뀐 경우 CI를 건너뛰며, 성공한 `main` 푸시에서 웹 앱 파일이 변경된 경우에만 GitHub Pages 배포를 시도합니다. 캐시 측정 방법과 CI 최적화 내역은 [CI 최적화 리포트](./.github/reports/CI_OPTIMIZATION_REPORT.md)를 참고하세요. PR의 `npm Cache Benchmark` 워크플로에서 cold/warm 설치 시간을 동일한 실행기에서 비교하며, 측정 결과는 `npm-cache-benchmark` 아티팩트로 제공됩니다.
+`npm run test:coverage`는 `src/App.tsx`와 `src/lib`의 statements, branches, functions, lines 각각 80% 미만이면 실패합니다. GitHub Actions는 Node.js 20에서 전체 단위 테스트를 실행하고, V8 provider가 요구하는 Node.js 22와 24에서는 커버리지 임계값도 검사해 OS/Node 조합별 리포트를 7일간 보관합니다. 문서만 바뀐 경우 CI를 건너뛰며, 성공한 `main` 푸시에서 웹 앱 파일이 변경된 경우에만 GitHub Pages 배포를 시도합니다. 캐시 측정 방법과 CI 최적화 내역은 [CI 최적화 리포트](./.github/reports/CI_OPTIMIZATION_REPORT.md)를 참고하세요. PR의 `npm Cache Benchmark` 워크플로에서 cold/warm 설치 시간을 동일한 실행기에서 비교하며, 측정 결과는 `npm-cache-benchmark` 아티팩트로 제공됩니다.
 
 ## 프런트엔드 프리뷰 및 Cloud Run 배포
 
