@@ -32,6 +32,12 @@ npm run build
 
 GitHub Actions는 Node.js 20, 22, 24와 Ubuntu/Windows 조합으로 테스트합니다. 문서만 바뀐 경우 CI를 건너뛰며, 성공한 `main` 푸시에서 웹 앱 파일이 변경된 경우에만 GitHub Pages 배포를 시도합니다. 캐시 측정 방법과 CI 최적화 내역은 [CI 최적화 리포트](./.github/reports/CI_OPTIMIZATION_REPORT.md)를 참고하세요. PR의 `npm Cache Benchmark` 워크플로에서 cold/warm 설치 시간을 동일한 실행기에서 비교하며, 측정 결과는 `npm-cache-benchmark` 아티팩트로 제공됩니다.
 
+## 프런트엔드 프리뷰 및 Cloud Run 배포
+
+GitHub Pages는 `main` 브랜치의 프로덕션 프런트엔드를 계속 제공합니다. PR별 미리보기는 `netlify.toml`의 Deploy Preview 설정을 사용하는 Netlify Git 연동으로 제공합니다. 저장소를 Netlify 사이트에 연결하고 Deploy Previews를 활성화하면, PR 코드에 배포 토큰을 전달하지 않고 미리보기 URL을 PR에 받을 수 있습니다. PR 작성자와 포크 PR의 빌드·게시 정책은 Netlify 팀 설정에서 제한하세요.
+
+Docker 기반 프로덕션 배포는 GitHub Actions에서 이미지를 빌드해 Artifact Registry에 커밋 SHA 태그로 푸시한 다음 Terraform으로 Cloud Run을 갱신합니다. 시작 및 생존 프로브와 Cloud Monitoring의 1분 간격 `/healthz` 가용성 검사, 2분 이상 지속되는 장애의 알림 정책을 함께 적용합니다. Docker 이미지 빌드와 GHCR 게시 워크플로는 별도로 유지합니다. 세부 전략 및 최초 GCP 설정은 [`deploy/cloud-run/README.md`](./deploy/cloud-run/README.md)를 참고하세요.
+
 ## 패키지 배포
 
 `@dla0604/emocast` 패키지는 GitHub Packages의 npm 레지스트리에 배포합니다. `package.json`과 `package-lock.json`의 버전을 함께 올린 뒤 해당 버전과 일치하는 `v` 태그를 푸시하면 배포 워크플로가 실행됩니다.

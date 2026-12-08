@@ -1,0 +1,149 @@
+name: Deploy to Google Cloud Run
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - Dockerfile
+      - nginx.conf
+      - index.html
+      - src/**
+      - package.json
+      - package-lock.json
+      - tsconfig.json
+      - vite.config.ts
+      - deploy/cloud-run/**
+      - .github/workflows/deploy-cloud-run.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-run-production
+  cancel-in-progress: false
+
+jobs:
+  quality:
+    name: Run frontend quality checks
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/node-ci.yml
+    with:
+      os: ubuntu-latest
+      node-version: "22"
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    name: Build, deploy, and verify
+    runs-on: ubuntu-latest
+    needs: quality
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION || 'asia-northeast3' }}
+      WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      TF_STATE_BUCKET: ${{ vars.GCP_TF_STATE_BUCKET }}
+      TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+      TF_VAR_region: ${{ vars.GCP_REGION || 'asia-northeast3' }}
+      TF_VAR_notification_channel_ids: ${{ vars.GCP_NOTIFICATION_CHANNEL_IDS || '[]' }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate deployment configuration
+        shell: bash
+        run: |
+          missing=()
+          for name in PROJECT_ID WORKLOAD_IDENTITY_PROVIDER SERVICE_ACCOUNT TF_STATE_BUCKET; do
+            if [[ -z "${!name}" ]]; then
+              missing+=("$name")
+            fi
+          done
+          if (( ${#missing[@]} > 0 )); then
+            printf 'Missing GitHub Actions repository variables: %s\n' "${missing[*]}" >&2
+            exit 1
+          fi
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ env.SERVICE_ACCOUNT }}
+
+      - name: Set up Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Enable APIs and prepare Artifact Registry
+        shell: bash
+        run: |
+          gcloud services enable \
+            artifactregistry.googleapis.com \
+            run.googleapis.com \
+            monitoring.googleapis.com \
+            storage.googleapis.com \
+            --project "$PROJECT_ID"
+
+          if ! gcloud artifacts repositories describe emocast \
+            --location "$REGION" --project "$PROJECT_ID" >/dev/null 2>&1; then
+            gcloud artifacts repositories create emocast \
+              --repository-format=docker \
+              --location="$REGION" \
+              --description="EmoCast production container images" \
+              --project="$PROJECT_ID"
+          fi
+
+      - name: Configure Artifact Registry authentication
+        run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+
+      - name: Build and push immutable image
+        id: image
+        shell: bash
+        run: |
+          image="${REGION}-docker.pkg.dev/${PROJECT_ID}/emocast/emocast:${GITHUB_SHA}"
+          docker build --tag "$image" .
+          docker push "$image"
+          echo "uri=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - name: Apply Cloud Run and monitoring configuration
+        working-directory: deploy/cloud-run
+        env:
+          TF_VAR_image: ${{ steps.image.outputs.uri }}
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${TF_STATE_BUCKET}" \
+            -backend-config="prefix=emocast/cloud-run"
+          terraform fmt -check -recursive
+          terraform apply -input=false -auto-approve
+
+      - name: Verify live health endpoint
+        working-directory: deploy/cloud-run
+        shell: bash
+        run: |
+          service_url="$(terraform output -raw service_url)"
+          for attempt in {1..15}; do
+            if curl --fail --silent --show-error "$service_url/healthz"; then
+              echo
+              echo "Cloud Run health check passed: $service_url/healthz"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Cloud Run health check did not pass: $service_url/healthz" >&2
+          exit 1
+
+      - name: Publish deployment URL
+        if: success()
+        working-directory: deploy/cloud-run
+        run: |
+          echo "Service URL: $(terraform output -raw service_url)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Health check: $(terraform output -raw health_check_url)" >> "$GITHUB_STEP_SUMMARY"
