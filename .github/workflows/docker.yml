@@ -1,0 +1,84 @@
+name: Docker image
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  container-test:
+    name: Build and run container
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build --tag emocast:ci .
+
+      - name: Verify local HTTP response
+        shell: bash
+        run: |
+          docker run --detach --rm --name emocast-ci --publish 127.0.0.1:8080:80 emocast:ci
+          for attempt in {1..15}; do
+            if curl --fail --silent http://127.0.0.1:8080/ > /dev/null; then
+              echo "Container returned HTTP 200"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs emocast-ci
+          exit 1
+
+      - name: Stop container
+        if: always()
+        run: docker stop emocast-ci || true
+
+  publish:
+    name: Push image to GitHub Container Registry
+    needs: container-test
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=tag
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

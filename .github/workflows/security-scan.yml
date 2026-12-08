@@ -1,0 +1,90 @@
+name: Dependency security scan
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    paths:
+      - package.json
+      - package-lock.json
+  schedule:
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: npm audit and Snyk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run npm audit
+        id: npm-audit
+        continue-on-error: true
+        run: npm audit --json --audit-level=high > npm-audit.json
+
+      - name: Run Snyk test
+        id: snyk
+        if: env.SNYK_TOKEN != ''
+        continue-on-error: true
+        run: npx --yes snyk test --json > snyk.json
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
+      - name: Generate security report
+        id: report
+        if: always()
+        env:
+          AUDIT_OUTCOME: ${{ steps.npm-audit.outcome }}
+          SNYK_OUTCOME: ${{ steps.snyk.outcome }}
+          SNYK_ENABLED: ${{ env.SNYK_TOKEN != '' }}
+        run: node .github/scripts/create_security_report.mjs
+
+      - name: Upload security report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-scan-report
+          path: .github/reports/SECURITY_SCAN_REPORT.md
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Create issue for vulnerabilities
+        if: steps.report.outputs.has-findings == 'true' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPORT_PATH: .github/reports/SECURITY_SCAN_REPORT.md
+        shell: bash
+        run: |
+          title="Dependency security findings"
+          existing="$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty' --limit 1)"
+          if [[ -z "$existing" ]]; then
+            gh issue create --title "$title" --body-file "$REPORT_PATH"
+          else
+            gh issue edit "$existing" --body-file "$REPORT_PATH"
+          fi
+
+      - name: Fail on high-severity findings or scan errors
+        if: steps.report.outputs.fail-workflow == 'true'
+        run: exit 1
