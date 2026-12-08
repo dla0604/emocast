@@ -4,6 +4,10 @@ inputs:
   node-version:
     description: Node.js version to use
     required: true
+  collect-coverage:
+    description: Run tests with V8 coverage enforcement
+    required: false
+    default: "false"
 runs:
   using: composite
   steps:
@@ -26,5 +30,11 @@ runs:
       run: npm run build
 
     - name: Run tests
+      if: inputs.collect-coverage != 'true'
       shell: bash
       run: npm test
+
+    - name: Run tests with coverage
+      if: inputs.collect-coverage == 'true'
+      shell: bash
+      run: npm run test:coverage

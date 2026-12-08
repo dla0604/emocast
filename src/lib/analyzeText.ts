@@ -36,6 +36,15 @@ const speechStyles: Record<Emotion, SpeechStyle> = {
   neutral: { emotion: "neutral", label: "차분함", rate: 1, pitch: 1 },
 };
 
+function splitSentences(input: string): string[] {
+  return (
+    input
+      .match(/[^.!?…\n]+(?:[.!?…]+[”’"')\]』」】]*)?/gu)
+      ?.map((sentence) => sentence.trim())
+      .filter(Boolean) ?? []
+  );
+}
+
 function classifyEmotion(text: string): Emotion {
   for (const rule of emotionRules) {
     if (rule.keywords.some((keyword) => text.includes(keyword))) {
@@ -50,17 +59,12 @@ function classifyKind(text: string): SegmentKind {
 }
 
 export function analyzeText(input: string): TextSegment[] {
-  const sentences = input.match(/[^.!?…\n]+(?:[.!?…]+[”’"')\]』」】]*)?/gu) ?? [];
-
-  return sentences
-    .map((sentence) => sentence.trim())
-    .filter(Boolean)
-    .map((text) => {
-      const emotion = classifyEmotion(text);
-      return {
-        text,
-        kind: classifyKind(text),
-        style: speechStyles[emotion],
-      };
-    });
+  return splitSentences(input).map((text) => {
+    const emotion = classifyEmotion(text);
+    return {
+      text,
+      kind: classifyKind(text),
+      style: speechStyles[emotion],
+    };
+  });
 }

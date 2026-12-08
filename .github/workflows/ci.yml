@@ -66,6 +66,7 @@ jobs:
       os: ${{ matrix.os }}
       node-version: ${{ matrix.node }}
       publish-pages-artifact: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.os == 'ubuntu-latest' && matrix.node == 22 }}
+      collect-coverage: ${{ matrix.node != 20 }}
 
   deploy:
     name: Deploy GitHub Pages
