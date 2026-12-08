@@ -4,9 +4,13 @@ publish = "dist"
 
 [build.environment]
 NODE_VERSION = "22"
+VITE_APP_ENV = "production"
 
 [context.deploy-preview]
 command = "npm run build"
+
+[context.deploy-preview.environment]
+VITE_APP_ENV = "preview"
 
 [[redirects]]
 from = "/*"

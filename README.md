@@ -51,6 +51,12 @@ GitHub Packages에서 설치할 때는 `.npmrc`에 `@dla0604:registry=https://np
 
 Dependabot은 매주 npm 및 GitHub Actions 업데이트 PR을 만들고 minor/patch 업데이트를 그룹화합니다. 자동 병합은 Dependabot의 minor/patch PR에만 활성화되므로, 저장소의 `main` 브랜치 보호 규칙에서 CI 검사 통과를 필수로 설정하세요. 보안 스캔은 매주 npm audit을 실행하고, `SNYK_TOKEN` 저장소 액션 시크릿이 있으면 Snyk도 실행합니다. 결과는 `security-scan-report` 아티팩트로 저장하고, 취약점이 있으면 이슈를 생성합니다.
 
+## 기능 플래그 및 A/B 테스트
+
+`.env.example`을 `.env`로 복사해 기능 플래그를 설정할 수 있습니다. 감정 레이블, 문장 수, 음성 재생, 분석 버튼 실험의 네 플래그는 기본 활성화되어 있으며 `VITE_FF_<FLAG>`를 `false`로 설정해 끌 수 있습니다. 각 플래그의 `VITE_FF_<FLAG>_ENVIRONMENTS`와 `VITE_FF_<FLAG>_USERS`에는 쉼표로 구분한 허용 환경 및 사용자 ID를 지정할 수 있습니다. 목록을 비우면 해당 기준은 제한하지 않습니다. 환경은 `VITE_APP_ENV`에서 읽으며 기본값은 Vite mode입니다. 사용자 ID는 브라우저의 `localStorage`에 생성되는 익명 ID이며, 직접 타깃팅할 때는 `localStorage.getItem('emocast.userId')`로 확인할 수 있습니다. `VITE_` 설정은 클라이언트 번들에 포함되므로 비밀값이나 접근 제어 용도로 사용하지 마세요.
+
+분석 버튼 카피 실험은 익명 ID를 기준으로 control/treatment에 결정론적으로 50:50 할당하고, 선택한 변형을 브라우저 저장소에 유지합니다. `experiment_exposure`와 `experiment_conversion` 이벤트는 `emocast:analytics` CustomEvent와 이미 설정된 `window.dataLayer`로 전달됩니다. 이벤트에는 익명 ID, 실험 키, 변형만 포함되며 입력한 텍스트는 전송하지 않습니다. 브라우저 저장소가 차단된 경우 ID와 변형은 현재 실행 중에만 유지됩니다.
+
 ## 향후 제품 방향
 
 향후에는 실제 문맥 기반 감정 분석, 대화 화자 분리, 더 자연스러운 TTS, 오디오 저장과 공유를 검토할 수 있습니다. README에 언급된 OpenAI TTS, ElevenLabs, VITS, KoBERT, FastAPI, PostgreSQL, Next.js/React Native, S3, Docker 등은 후보 기술이며 현재 프로토타입에 연동되어 있지 않습니다.
