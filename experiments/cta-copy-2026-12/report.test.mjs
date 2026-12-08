@@ -2,23 +2,18 @@ import { describe, expect, it } from "vitest";
 import {
   renderExperimentReport,
   summarizeExperimentEvents,
-} from "../../experiments/cta-copy-2026-12/report.mjs";
+} from "./report.mjs";
 
-const window = {
+const collectionWindow = {
   experimentKey: "analyze-cta-copy",
   startInclusive: "2026-12-08T00:00:00.000Z",
   endExclusive: "2026-12-22T00:00:00.000Z",
 };
 
-function event(
-  eventName: "experiment_exposure" | "experiment_conversion",
-  userId: string,
-  variant: "control" | "treatment",
-  occurredAt: string,
-) {
+function event(eventName, userId, variant, occurredAt) {
   return {
     event: eventName,
-    experiment_key: window.experimentKey,
+    experiment_key: collectionWindow.experimentKey,
     variant,
     anonymous_user_id: userId,
     occurred_at: occurredAt,
@@ -37,7 +32,7 @@ describe("experiment report", () => {
         event("experiment_conversion", "treatment-1", "treatment", "2026-12-12T11:00:00Z"),
         event("experiment_exposure", "outside", "treatment", "2026-12-22T00:00:00Z"),
       ],
-      window,
+      collectionWindow,
     );
 
     expect(metrics).toEqual({
@@ -52,7 +47,7 @@ describe("experiment report", () => {
         event("experiment_exposure", "person-1", "control", "2026-12-09T10:00:00Z"),
         event("experiment_conversion", "person-1", "treatment", "2026-12-09T11:00:00Z"),
       ],
-      window,
+      collectionWindow,
     );
 
     expect(metrics.treatment).toEqual({ exposedUsers: 0, convertedUsers: 0 });
@@ -67,7 +62,7 @@ describe("experiment report", () => {
             occurred_at: "invalid",
           },
         ],
-        window,
+        collectionWindow,
       ),
     ).toThrow("An experiment event is missing valid attribution fields.");
   });
