@@ -17,6 +17,13 @@ type AnalyticsWindow = Window & {
   dataLayer?: Array<Record<string, string>>;
 };
 
+export function hasExperimentAnalyticsSink(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    Array.isArray((window as AnalyticsWindow).dataLayer)
+  );
+}
+
 export function trackExperimentEvent(event: ExperimentAnalyticsEventInput): void {
   if (typeof window === "undefined") {
     return;

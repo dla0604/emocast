@@ -144,8 +144,35 @@ describe("EmoCast reading flow", () => {
     window.removeEventListener("emocast:analytics", onAnalytics);
   });
 
+  it("keeps the control CTA and does not assign users without an analytics sink", () => {
+    const userId = "untracked-user";
+    localStorage.setItem("emocast.userId", userId);
+    const events: ExperimentAnalyticsEvent[] = [];
+    const onAnalytics = (event: Event) => {
+      events.push((event as CustomEvent<ExperimentAnalyticsEvent>).detail);
+    };
+    window.addEventListener("emocast:analytics", onAnalytics);
+
+    render(<App />);
+
+    expect(
+      screen.getByRole("button", { name: ANALYZE_CTA_LABELS.control }),
+    ).toBeInTheDocument();
+    expect(
+      localStorage.getItem(
+        `emocast.experiment.analyze-cta-copy.${encodeURIComponent(userId)}`,
+      ),
+    ).toBeNull();
+    expect(events).toHaveLength(0);
+    window.removeEventListener("emocast:analytics", onAnalytics);
+  });
+
   it("does not count an empty submission as an experiment conversion", () => {
     localStorage.setItem("emocast.userId", "empty-submission-user");
+    Object.defineProperty(window, "dataLayer", {
+      configurable: true,
+      value: [],
+    });
     const events: ExperimentAnalyticsEvent[] = [];
     const onAnalytics = (event: Event) => {
       events.push((event as CustomEvent<ExperimentAnalyticsEvent>).detail);

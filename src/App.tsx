@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { analyzeText, type TextSegment } from "./lib/analyzeText";
-import { trackExperimentEvent } from "./lib/analytics";
+import {
+  hasExperimentAnalyticsSink,
+  trackExperimentEvent,
+} from "./lib/analytics";
 import { isFeatureEnabled } from "./lib/featureFlags";
 import {
   ANALYZE_CTA_EXPERIMENT,
@@ -37,7 +40,7 @@ function App() {
   const analyzeCtaExperimentEnabled = isFeatureEnabled(
     "analyzeCtaExperiment",
     userId,
-  );
+  ) && hasExperimentAnalyticsSink();
   const speechAvailable = getSpeechSynthesis() !== null;
 
   useEffect(() => {
